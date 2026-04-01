@@ -1,0 +1,551 @@
+	<!DOCTYPE html>
+	<html lang="zh-CN">
+	<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+	<meta name="apple-mobile-web-app-title" content="工程拍照">
+	<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%2300e68a' width='100' height='100' rx='20'/><text x='50' y='68' text-anchor='middle' fill='%23080c0a' font-size='50' font-weight='900'>工</text></svg>">
+	<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+	<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+	<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+	<style>
+	:root{
+	  --bg:#080c0a;--bg-card:#111916;--bg-input:#0d1310;
+	  --fg:#e4ede7;--fg-muted:#6b8a78;--fg-dim:#3d5a4a;
+	  --accent:#00e68a;--accent-dim:#00b36b;--accent-glow:rgba(0,230,138,0.22);
+	  --danger:#ff4d6a;--warn:#ffb347;
+	  --border:#1a2b22;--border-focus:rgba(0,230,138,0.25);
+	  --glass:rgba(17,25,22,0.92);
+	  --safe-top:env(safe-area-inset-top,0px);
+	  --safe-bottom:env(safe-area-inset-bottom,0px);
+	}
+	*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+	body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--fg);min-height:100vh;min-height:100dvh;overflow-x:hidden;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom);}
+	body::before{content:'';position:fixed;top:-25%;left:-15%;width:65vw;height:65vw;background:radial-gradient(circle,rgba(0,230,138,0.05) 0%,transparent 70%);pointer-events:none;}
+	.noise{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.02;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:180px;}
+	.app{position:relative;z-index:1;max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;}
+	.page{display:none;flex-direction:column;min-height:100vh;min-height:100dvh;}
+	.page.show{display:flex;}
+	.topbar{padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+	.topbar h1{font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px;}
+	.topbar h1 i{color:var(--accent);font-size:16px;}
+	.topbar .stat{font-size:11px;color:var(--fg-dim);}
+	.back-btn{width:34px;height:34px;border-radius:10px;background:var(--bg-card);border:1px solid var(--border);color:var(--fg-muted);display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;transition:all .2s;flex-shrink:0;}
+	.back-btn:active{transform:scale(.92);}
+	.topbar-row{display:flex;align-items:center;gap:10px;}
+	.topbar-title{font-size:15px;font-weight:700;}
+	.form-body{flex:1;padding:0 18px 24px;display:flex;flex-direction:column;}
+	.sec{margin-bottom:16px;}
+	.sec-title{font-size:10px;font-weight:700;color:var(--fg-dim);margin-bottom:8px;display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:1.5px;}
+	.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+	.fr{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+	.fr label{font-size:12px;color:var(--fg-muted);font-weight:500;}
+	.fr label .req{color:var(--danger);margin-left:2px;}
+	.fi{width:100%;padding:10px 12px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border);color:var(--fg);font-size:15px;font-family:inherit;outline:none;transition:all .25s;-webkit-appearance:none;}
+	.fi:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--border-focus);}
+	.fi::placeholder{color:var(--fg-dim);font-size:13px;}
+	textarea.fi{resize:none;height:50px;line-height:1.6;}
+	select.fi{cursor:pointer;font-size:15px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b8a78' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+	select.fi option{background:var(--bg-card);color:var(--fg);}
+	.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+	.fn-box{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:9px 12px;margin-top:2px;}
+	.fn-box .fnl{font-size:9px;color:var(--fg-dim);margin-bottom:2px;}
+	.fn-box .fnv{font-size:11px;color:var(--accent);word-break:break-all;line-height:1.5;font-family:'Courier New',monospace;}
+	.hist{margin-top:4px;}
+	.hist-l{font-size:9px;color:var(--fg-dim);margin-bottom:5px;display:flex;align-items:center;gap:4px;}
+	.hist-c{display:flex;flex-wrap:wrap;gap:5px;}
+	.hc{padding:5px 10px;border-radius:8px;font-size:12px;background:var(--bg-input);border:1px solid var(--border);color:var(--fg-muted);cursor:pointer;transition:all .2s;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis;position:relative;}
+	.hc:active{transform:scale(.95);}
+	.hc .hx{position:absolute;top:1px;right:3px;font-size:8px;color:var(--fg-dim);opacity:0;transition:opacity .2s;padding:2px;}
+	.hc .hx:active{opacity:1;color:var(--danger);}
+	.btn-go{margin-top:auto;padding:15px 0;border-radius:14px;border:none;background:var(--accent);color:var(--bg);font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;box-shadow:0 6px 28px var(--accent-glow);display:flex;align-items:center;justify-content:center;gap:8px;}
+	.btn-go:active{transform:scale(.97);}
+	.btn-go:disabled{background:var(--border);color:var(--fg-dim);box-shadow:none;cursor:not-allowed;}
+	.photo-body{flex:1;padding:0 18px 20px;display:flex;flex-direction:column;overflow:hidden;}
+	.photo-badge{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px;flex-shrink:0;}
+	.pb-row{display:flex;align-items:center;gap:7px;font-size:11px;margin-bottom:2px;}
+	.pb-row:last-child{margin-bottom:0;}
+	.pb-row .pbl{color:var(--fg-dim);min-width:44px;flex-shrink:0;}
+	.pb-row .pbv{color:var(--fg-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+	.photo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;flex-shrink:0;}
+	.pa-btn{padding:13px 0;border-radius:12px;border:none;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px;}
+	.pa-btn:active{transform:scale(.96);}
+	.pa-camera{background:var(--accent);color:var(--bg);box-shadow:0 4px 18px var(--accent-glow);}
+	.pa-album{background:var(--bg-card);color:var(--fg-muted);border:1px solid var(--border);}
+	.thumb-section{flex:1;display:flex;flex-direction:column;min-height:0;}
+	.thumb-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-shrink:0;}
+	.thumb-title{font-size:12px;color:var(--fg-muted);font-weight:500;}
+	.thumb-clear{font-size:11px;color:var(--fg-dim);cursor:pointer;background:none;border:none;font-family:inherit;}
+	.thumb-grid{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(3,1fr);gap:7px;padding-bottom:8px;}
+	.tg-item{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--border);animation:thumbIn .25s ease;}
+	@keyframes thumbIn{from{opacity:0;transform:scale(.88);}to{opacity:1;transform:scale(1);}}
+	.tg-item img{width:100%;height:100%;object-fit:cover;}
+	.tg-item .tgi-fn{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(0,0,0,.82));padding:12px 4px 3px;font-size:7px;color:rgba(255,255,255,.75);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+	.tg-item .tgi-del{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(255,77,106,.88);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;border:none;cursor:pointer;}
+	.tg-item .tgi-idx{position:absolute;top:2px;left:2px;background:rgba(0,0,0,.65);color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;}
+	.tg-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 0;color:var(--fg-dim);}
+	.tg-empty i{font-size:32px;margin-bottom:8px;opacity:.4;}
+	.tg-empty p{font-size:12px;}
+	.btn-up{margin-top:10px;flex-shrink:0;padding:14px 0;border-radius:14px;border:none;background:var(--accent);color:var(--bg);font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .15s;box-shadow:0 6px 28px var(--accent-glow);display:flex;align-items:center;justify-content:center;gap:8px;}
+	.btn-up:active{transform:scale(.97);}
+	.btn-up:disabled{background:var(--border);color:var(--fg-dim);box-shadow:none;cursor:not-allowed;}
+	.up-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px;gap:16px;}
+	.up-ring{position:relative;width:110px;height:110px;}
+	.up-ring svg{transform:rotate(-90deg);}
+	.upr-bg{fill:none;stroke:var(--border);stroke-width:5;}
+	.upr-fill{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset .3s ease;filter:drop-shadow(0 0 5px var(--accent-glow));}
+	.up-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+	.up-center .pct{font-size:26px;font-weight:900;color:var(--accent);}
+	.up-center .sub{font-size:9px;color:var(--fg-muted);margin-top:1px;}
+	.up-label{font-size:13px;color:var(--fg-muted);}
+	.up-detail{font-size:11px;color:var(--fg-dim);text-align:center;}
+	.up-list{width:100%;max-height:180px;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:6px 10px;}
+	.up-row{display:flex;align-items:center;gap:7px;font-size:11px;padding:4px 0;color:var(--fg-muted);}
+	.up-row+.up-row{border-top:1px solid var(--border);}
+	.up-row .ur-i{flex-shrink:0;font-size:10px;}
+	.up-row .ur-n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+	.up-row .ur-s{flex-shrink:0;color:var(--fg-dim);font-size:10px;}
+	.res-body{flex:1;display:flex;flex-direction:column;gap:12px;padding:16px 18px 20px;animation:su .35s ease;}
+	@keyframes su{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+	.res-header{display:flex;align-items:center;gap:12px;}
+	.res-ico{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;animation:rp .45s ease;flex-shrink:0;}
+	.res-ico.ok{background:rgba(0,230,138,.1);color:var(--accent);box-shadow:0 0 24px var(--accent-glow);}
+	.res-ico.partial{background:rgba(255,179,71,.1);color:var(--warn);box-shadow:0 0 24px rgba(255,179,71,.15);}
+	.res-ico.fail{background:rgba(255,77,106,.1);color:var(--danger);box-shadow:0 0 24px rgba(255,77,106,.15);}
+	@keyframes rp{0%{transform:scale(0);opacity:0;}60%{transform:scale(1.1);}100%{transform:scale(1);opacity:1;}}
+	.res-ht{font-size:17px;font-weight:700;}
+	.res-hd{font-size:11px;color:var(--fg-muted);margin-top:1px;}
+	.res-section{background:var(--bg-card);border:1px solid var(--border);border-radius:11px;overflow:hidden;}
+	.res-section-title{padding:9px 12px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:5px;border-bottom:1px solid var(--border);}
+	.res-section-title.ok-t{color:var(--accent);}
+	.res-section-title.fail-t{color:var(--danger);}
+	.res-item{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;flex-direction:column;gap:3px;}
+	.res-item:last-child{border-bottom:none;}
+	.ri-top{display:flex;align-items:center;gap:6px;}
+	.ri-icon{font-size:10px;flex-shrink:0;}
+	.ri-fn{font-size:11px;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+	.ri-status{font-size:9px;flex-shrink:0;padding:2px 7px;border-radius:5px;font-weight:600;}
+	.ri-status.ok-s{background:rgba(0,230,138,.1);color:var(--accent);}
+	.ri-status.fail-s{background:rgba(255,77,106,.1);color:var(--danger);}
+	.ri-url{font-size:10px;color:var(--accent);word-break:break-all;line-height:1.5;cursor:pointer;padding:4px 7px;background:var(--bg-input);border-radius:6px;}
+	.ri-error{font-size:10px;color:var(--danger);line-height:1.5;padding:4px 7px;background:rgba(255,77,106,.05);border-radius:6px;}
+	.ri-actions{display:flex;gap:6px;padding-top:1px;}
+	.ri-act{padding:5px 10px;border-radius:7px;border:1px solid var(--border);background:var(--bg-input);color:var(--fg-muted);font-size:11px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:4px;}
+	.ri-act:active{transform:scale(.95);}
+	.cors-tip{background:rgba(255,179,71,.06);border:1px solid rgba(255,179,71,.15);border-radius:10px;padding:10px 12px;}
+	.cors-tip .ct-t{font-size:11px;font-weight:600;color:var(--warn);margin-bottom:5px;display:flex;align-items:center;gap:5px;}
+	.cors-tip .ct-b{font-size:10px;color:var(--fg-muted);line-height:1.7;}
+	.cors-tip code{background:var(--bg-input);padding:1px 4px;border-radius:3px;font-size:9px;color:var(--accent);font-family:'Courier New',monospace;}
+	.res-btns{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:12px;}
+	.res-btn{width:100%;padding:13px 0;border-radius:12px;border:none;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:7px;}
+	.res-btn:active{transform:scale(.97);}
+	.res-btn.primary{background:var(--accent);color:var(--bg);box-shadow:0 4px 18px var(--accent-glow);}
+	.res-btn.secondary{background:var(--bg-card);color:var(--fg-muted);border:1px solid var(--border);}
+	.res-btn.warn-b{background:rgba(255,179,71,.1);color:var(--warn);border:1px solid rgba(255,179,71,.2);}
+	.lb{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;}
+	.lb.show{display:flex;}
+	.lb img{max-width:94vw;max-height:88vh;object-fit:contain;border-radius:4px;}
+	.lb-close{position:absolute;top:env(safe-area-inset-top,14px);right:14px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);border:none;color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+	.toast{position:fixed;top:calc(var(--safe-top) + 44px);left:50%;transform:translateX(-50%) translateY(-14px);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);padding:8px 18px;border-radius:10px;font-size:12px;color:var(--fg);z-index:999;opacity:0;pointer-events:none;transition:all .3s ease;max-width:85vw;text-align:center;}
+	.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+	.toast.error{border-color:var(--danger);color:var(--danger);}
+	.toast.warn{border-color:var(--warn);color:var(--warn);}
+	::-webkit-scrollbar{width:2px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+	@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+	</style>
+	</head>
+	<body>
+	<div class="noise"></div>
+	<div class="app">
+	<input type="file" id="inputCamera" accept="image/*" capture="environment" style="display:none">
+	<input type="file" id="inputAlbum" accept="image/*" multiple style="display:none">
+	<div class="page show" id="pgForm">
+	  <div class="topbar"><h1><i class="fas fa-hard-hat"></i>工程拍照上传</h1><span class="stat" id="statText"></span></div>
+	  <div class="form-body">
+	    <div class="sec">
+	      <div class="sec-title">基本信息</div>
+	      <div class="fr"><label>项目名称<span class="req">*</span></label><input class="fi" type="text" id="fName" placeholder="请输入工程项目名称" maxlength="60" autocomplete="off"></div>
+	      <div class="fgrid">
+	        <div class="fr"><label>项目编号</label><input class="fi" type="text" id="fCode" placeholder="如 PJ-2026-001" maxlength="30" autocomplete="off"></div>
+	        <div class="fr"><label>施工阶段</label><select class="fi" id="fPhase"><option value="">请选择</option><option value="基础施工">基础施工</option><option value="主体结构">主体结构</option><option value="二次结构">二次结构</option><option value="装饰装修">装饰装修</option><option value="机电安装">机电安装</option><option value="竣工验收">竣工验收</option><option value="其他">其他</option></select></div>
+	      </div>
+	    </div>
+	    <div class="sec">
+	      <div class="sec-title">补充信息</div>
+	      <div class="fgrid">
+	        <div class="fr"><label>施工部位</label><input class="fi" type="text" id="fLoc" placeholder="如 3号楼5层" maxlength="40" autocomplete="off"></div>
+	        <div class="fr"><label>拍照人</label><input class="fi" type="text" id="fWho" placeholder="姓名" maxlength="20" autocomplete="off"></div>
+	      </div>
+	      <div class="fr"><label>备注说明</label><textarea class="fi" id="fNote" placeholder="补充说明（可选）" maxlength="200"></textarea></div>
+	    </div>
+	    <div class="sec">
+	      <div class="sec-title">文件名预览</div>
+	      <div class="fn-box"><div class="fnl">照片将以此格式命名上传</div><div class="fnv" id="fnPreview">请填写项目名称</div></div>
+	    </div>
+	    <div class="sec" id="histSec" style="display:none;"><div class="hist-l"><i class="fas fa-clock"></i> 最近使用</div><div class="hist-c" id="histC"></div></div>
+	    <button class="btn-go" id="btnGo" disabled><i class="fas fa-camera"></i> 开始拍照</button>
+	  </div>
+	</div>
+	<div class="page" id="pgPhoto">
+	  <div class="topbar">
+	    <div class="topbar-row"><button class="back-btn" id="photoBack"><i class="fas fa-arrow-left"></i></button><div class="topbar-title">拍照</div></div>
+	    <span class="stat" id="photoCount" style="font-size:12px;color:var(--accent);font-weight:600;">0 张</span>
+	  </div>
+	  <div class="photo-body">
+	    <div class="photo-badge" id="photoBadge"></div>
+	    <div class="photo-actions">
+	      <button class="pa-btn pa-camera" id="btnCamera"><i class="fas fa-camera"></i> 拍照</button>
+	      <button class="pa-btn pa-album" id="btnAlbum"><i class="fas fa-images"></i> 从相册选择</button>
+	    </div>
+	    <div class="thumb-section">
+	      <div class="thumb-header"><span class="thumb-title">已选照片</span><button class="thumb-clear" id="btnClear" style="display:none;">清空全部</button></div>
+	      <div class="thumb-grid" id="thumbGrid"><div class="tg-empty" id="thumbEmpty"><i class="fas fa-camera-retro"></i><p>点击上方按钮拍照或选择照片</p></div></div>
+	    </div>
+	    <button class="btn-up" id="btnUp" disabled><i class="fas fa-cloud-upload-alt"></i> 上传全部 (<span id="upCount">0</span>张)</button>
+	  </div>
+	</div>
+	<div class="page" id="pgUp">
+	  <div class="up-body">
+	    <div class="up-ring"><svg width="110" height="110" viewBox="0 0 110 110"><circle class="upr-bg" cx="55" cy="55" r="48"/><circle class="upr-fill" id="upRing" cx="55" cy="55" r="48" stroke-dasharray="301.59" stroke-dashoffset="301.59"/></svg><div class="up-center"><span class="pct" id="upPct">0%</span><span class="sub" id="upSub">上传中</span></div></div>
+	    <div class="up-label" id="upLabel">正在上传...</div>
+	    <div class="up-detail" id="upDetail"></div>
+	    <div class="up-list" id="upList"></div>
+	  </div>
+	</div>
+	<div class="page" id="pgRes"><div class="res-body" id="resBody"></div></div>
+	</div>
+	<div class="lb" id="lb"><button class="lb-close" id="lbClose"><i class="fas fa-times"></i></button><img id="lbImg" src="" alt="预览"></div>
+	<div class="toast" id="toast"></div>
+	<script>
+	(function(){
+	'use strict';
+	var $=function(id){return document.getElementById(id);};
+	var UPLOAD_URL='http://www.smctj.top:15093/api/upload/file';
+	var CIRC=2*Math.PI*48;
+	var HK='proj_history',CK='photo_total';
+	var fName=$('fName'),fCode=$('fCode'),fPhase=$('fPhase'),fLoc=$('fLoc'),fWho=$('fWho'),fNote=$('fNote');
+	var fnPreview=$('fnPreview'),btnGo=$('btnGo'),statText=$('statText');
+	var histSec=$('histSec'),histC=$('histC');
+	var inputCamera=$('inputCamera'),inputAlbum=$('inputAlbum');
+	var photoBadge=$('photoBadge'),photoCount=$('photoCount');
+	var thumbGrid=$('thumbGrid'),thumbEmpty=$('thumbEmpty');
+	var btnClear=$('btnClear'),btnUp=$('btnUp'),upCountEl=$('upCount');
+	var upRing=$('upRing'),upPct=$('upPct'),upSub=$('upSub'),upLabel=$('upLabel'),upDetail=$('upDetail'),upList=$('upList');
+	var resBody=$('resBody');
+	var lb=$('lb'),lbImg=$('lbImg'),lbClose=$('lbClose');
+	var photos=[],uploadResults=[];
+	var totalUploaded=parseInt(localStorage.getItem(CK)||'0');
+	statText.textContent='已上传 '+totalUploaded+' 张';
+	var tt=null;
+	function toast(m,t){clearTimeout(tt);var e=$('toast');e.textContent=m;e.className='toast show'+(t==='error'?' error':t==='warn'?' warn':'');tt=setTimeout(function(){e.className='toast';},2800);}
+	function sanitize(s){return(s||'').replace(/[\\/:*?"<>|\s]+/g,'_').replace(/_+/g,'_').replace(/^_|_$/g,'');}
+	function genFilename(idx){var p=[sanitize(fName.value.trim())];var c=sanitize(fCode.value.trim());if(c)p.push(c);var l=sanitize(fLoc.value.trim());if(l)p.push(l);var ph=fPhase.value;if(ph)p.push(ph);return(p.join('_')||'photo')+'_'+('000'+idx).slice(-3)+'.jpg';}
+	function fmtB(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB';}
+	function getData(){return{name:fName.value.trim(),code:fCode.value.trim(),phase:fPhase.value,loc:fLoc.value.trim(),who:fWho.value.trim(),note:fNote.value.trim()};}
+	function showPage(id){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('show');});$(id).classList.add('show');}
+	function classifyError(msg){
+	  if(msg==='超时')return{type:'timeout',label:'上传超时',hint:'文件较大或网络不稳定，请检查网络后重试。'};
+	  if(msg==='网络错误')return{type:'cors',label:'跨域错误',hint:'浏览器阻止了跨域请求。最可能的原因是服务器未配置 CORS 响应头。解决方案：1) 服务器端添加 Access-Control-Allow-Origin: * 响应头；2) 将本页面部署到与服务器同域下；3) 下载文件后手动上传。'};
+	  if(/^4\d\d/.test(msg))return{type:'client',label:'请求被拒绝('+msg+')',hint:'服务器拒绝了请求，可能是文件格式不支持或缺少必要参数。'};
+	  if(/^5\d\d/.test(msg))return{type:'server',label:'服务器错误('+msg+')',hint:'服务器内部出错，请联系管理员检查日志。'};
+	  return{type:'unknown',label:'未知错误',hint:msg};
+	}
+	function updateFn(){
+	  if(!fName.value.trim()){fnPreview.textContent='请填写项目名称';fnPreview.style.color='var(--fg-dim)';btnGo.disabled=true;return;}
+	  btnGo.disabled=false;fnPreview.style.color='var(--accent)';
+	  fnPreview.textContent=genFilename(1)+' , '+genFilename(2)+' , ...';
+	}
+	[fName,fCode,fPhase,fLoc,fWho,fNote].forEach(function(el){el.addEventListener('input',updateFn);el.addEventListener('change',updateFn);});
+	function loadH(){try{return JSON.parse(localStorage.getItem(HK))||[];}catch(e){return[];}}
+	function saveH(n){if(!n)return;var l=loadH().filter(function(x){return x!==n;});l.unshift(n);if(l.length>5)l=l.slice(0,5);localStorage.setItem(HK,JSON.stringify(l));renderH();}
+	function rmH(n){localStorage.setItem(HK,JSON.stringify(loadH().filter(function(x){return x!==n;})));renderH();}
+	function renderH(){
+	  var l=loadH();if(!l.length){histSec.style.display='none';return;}
+	  histSec.style.display='';
+	  histC.innerHTML=l.map(function(n){return'<span class="hc" data-n="'+n.replace(/"/g,'&quot;')+'">'+n+'<i class="fas fa-times hx"></i></span>';}).join('');
+	  histC.querySelectorAll('.hc').forEach(function(c){
+	    c.querySelector('.hx').addEventListener('click',function(e){e.stopPropagation();rmH(c.dataset.n);});
+	    c.addEventListener('click',function(){fName.value=c.dataset.n;updateFn();toast('已填入: '+c.dataset.n);});
+	  });
+	}
+	renderH();
+	btnGo.addEventListener('click',function(){
+	  if(!fName.value.trim()){toast('请填写项目名称','warn');fName.focus();return;}
+	  photos=[];renderBadge();updatePhotoUI();renderThumbs();showPage('pgPhoto');
+	});
+	function renderBadge(){
+	  var d=getData();
+	  var rows=[['项目',d.name],['编号',d.code],['阶段',d.phase],['部位',d.loc],['拍照人',d.who]].filter(function(r){return r[1];});
+	  photoBadge.innerHTML=rows.map(function(r){return'<div class="pb-row"><span class="pbl">'+r[0]+'</span><span class="pbv">'+r[1]+'</span></div>';}).join('');
+	}
+	function updatePhotoUI(){
+	  photoCount.textContent=photos.length+' 张';
+	  upCountEl.textContent=photos.length;
+	  btnUp.disabled=!photos.length;
+	  btnClear.style.display=photos.length?'':'none';
+	  thumbEmpty.style.display=photos.length?'none':'';
+	}
+	$('btnCamera').addEventListener('click',function(){inputCamera.value='';inputCamera.click();});
+	$('btnAlbum').addEventListener('click',function(){inputAlbum.value='';inputAlbum.click();});
+	inputCamera.addEventListener('change',function(e){if(e.target.files&&e.target.files.length)addFiles(e.target.files);});
+	inputAlbum.addEventListener('change',function(e){if(e.target.files&&e.target.files.length)addFiles(e.target.files);});
+	function addFiles(files){
+	  var startIdx=photos.length,added=0;
+	  Array.from(files).forEach(function(file){
+	    if(!file.type.startsWith('image/'))return;
+	    var url=URL.createObjectURL(file);
+	    photos.push({file:file,url:url,filename:''});
+	    added++;
+	  });
+	  if(!added){toast('未选择有效图片','warn');return;}
+	  photos.forEach(function(p,i){p.filename=genFilename(i+1);});
+	  updatePhotoUI();renderThumbs();toast('已添加 '+added+' 张，共 '+photos.length+' 张');
+	}
+	function renderThumbs(){
+	  thumbGrid.querySelectorAll('.tg-item').forEach(function(el){el.remove();});
+	  photos.forEach(function(p,i){
+	    var div=document.createElement('div');div.className='tg-item';
+	    div.innerHTML='<img src="'+p.url+'" alt="照片'+(i+1)+'"><span class="tgi-idx">'+(i+1)+'</span><div class="tgi-fn">'+p.filename+'</div><button class="tgi-del"><i class="fas fa-times"></i></button>';
+	    div.querySelector('img').addEventListener('click',function(){showLb(p.url);});
+	    div.querySelector('.tgi-del').addEventListener('click',function(e){e.stopPropagation();removePhoto(i);});
+	    thumbGrid.appendChild(div);
+	  });
+	}
+	function removePhoto(idx){
+	  URL.revokeObjectURL(photos[idx].url);photos.splice(idx,1);
+	  photos.forEach(function(p,i){p.filename=genFilename(i+1);});
+	  updatePhotoUI();renderThumbs();toast('已删除，剩余 '+photos.length+' 张');
+	}
+	btnClear.addEventListener('click',function(){photos.forEach(function(p){URL.revokeObjectURL(p.url);});photos=[];updatePhotoUI();renderThumbs();toast('已清空');});
+	$('photoBack').addEventListener('click',function(){photos.forEach(function(p){URL.revokeObjectURL(p.url);});photos=[];showPage('pgForm');});
+	btnUp.addEventListener('click',doUpload);
+	function doUpload(){
+	  if(!photos.length)return;
+	  showPage('pgUp');
+	  upRing.style.strokeDashoffset=CIRC;upPct.textContent='0%';upSub.textContent='上传中';
+	  upLabel.textContent='正在上传 '+photos.length+' 张照片...';
+	  upDetail.textContent=getData().name+(getData().loc?' · '+getData().loc:'');
+	  upList.innerHTML='';uploadResults=[];
+	  var d=getData(),done=0,total=photos.length;
+	  (function next(i){
+	    if(i>=total){
+	      upSub.textContent='完成';
+	      var okC=uploadResults.filter(function(r){return r.ok;}).length;
+	      saveH(d.name);totalUploaded+=okC;localStorage.setItem(CK,totalUploaded);
+	      statText.textContent='已上传 '+totalUploaded+' 张';
+	      setTimeout(function(){renderResult(d);},500);
+	      return;
+	    }
+	    var p=photos[i];
+	    var row=document.createElement('div');row.className='up-row';
+	    row.innerHTML='<span class="ur-i"><i class="fas fa-spinner fa-spin" style="color:var(--accent)"></i></span><span class="ur-n">'+p.filename+'</span><span class="ur-s">'+fmtB(p.file.size)+'</span>';
+	    upList.appendChild(row);upList.scrollTop=upList.scrollHeight;
+	    var fd=new FormData();
+	    fd.append('file',p.file,p.filename);
+	    fd.append('projectName',d.name);
+	    if(d.code)fd.append('projectCode',d.code);
+	    if(d.phase)fd.append('phase',d.phase);
+	    if(d.loc)fd.append('location',d.loc);
+	    if(d.who)fd.append('photographer',d.who);
+	    if(d.note)fd.append('remark',d.note);
+	    fd.append('uploadTime',new Date().toISOString());
+	    var xhr=new XMLHttpRequest();
+	    xhr.upload.onprogress=function(e){if(e.lengthComputable)row.querySelector('.ur-s').textContent=Math.round(e.loaded/e.total*100)+'%';};
+	    xhr.onload=function(){
+	      if(xhr.status>=200&&xhr.status<300){
+	        var url='';
+	        try{var j=JSON.parse(xhr.responseText);url=j.data||j.url||j.fileUrl||j.filePath||j.src||j.path||j.result||j.message||xhr.responseText;if(typeof url==='object')url=JSON.stringify(url);}catch(e){url=xhr.responseText;}
+	        uploadResults.push({ok:true,url:url,filename:p.filename,photo:p});
+	        row.querySelector('.ur-i').innerHTML='<i class="fas fa-check-circle" style="color:var(--accent)"></i>';
+	        row.querySelector('.ur-s').textContent='成功';
+	      }else{
+	        var ec=classifyError(String(xhr.status));
+	        uploadResults.push({ok:false,error:String(xhr.status),errorType:ec,filename:p.filename,photo:p});
+	        row.querySelector('.ur-i').innerHTML='<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';
+	        row.querySelector('.ur-s').textContent=ec.label;
+	      }
+	      done++;var pct=Math.round(done/total*100);
+	      upRing.style.strokeDashoffset=CIRC-(pct/100)*CIRC;upPct.textContent=pct+'%';
+	      upLabel.textContent=done+' / '+total+' 张已完成';
+	      next(i+1);
+	    };
+	    xhr.onerror=function(){
+	      var ec=classifyError('网络错误');
+	      uploadResults.push({ok:false,error:'网络错误',errorType:ec,filename:p.filename,photo:p});
+	      row.querySelector('.ur-i').innerHTML='<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';
+	      row.querySelector('.ur-s').textContent=ec.label;
+	      done++;var pct=Math.round(done/total*100);
+	      upRing.style.strokeDashoffset=CIRC-(pct/100)*CIRC;upPct.textContent=pct+'%';
+	      upLabel.textContent=done+' / '+total+' 张已完成';
+	      next(i+1);
+	    };
+	    xhr.ontimeout=function(){
+	      var ec=classifyError('超时');
+	      uploadResults.push({ok:false,error:'超时',errorType:ec,filename:p.filename,photo:p});
+	      row.querySelector('.ur-i').innerHTML='<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';
+	      row.querySelector('.ur-s').textContent=ec.label;
+	      done++;var pct=Math.round(done/total*100);
+	      upRing.style.strokeDashoffset=CIRC-(pct/100)*CIRC;upPct.textContent=pct+'%';
+	      upLabel.textContent=done+' / '+total+' 张已完成';
+	      next(i+1);
+	    };
+	    xhr.open('POST',UPLOAD_URL,true);xhr.timeout=60000;xhr.send(fd);
+	  })(0);
+	}
+	function renderResult(d){
+	  showPage('pgRes');
+	  var okList=uploadResults.filter(function(r){return r.ok;});
+	  var failList=uploadResults.filter(function(r){return!r.ok;});
+	  var allCors=failList.length>0&&failList.every(function(r){return r.errorType&&r.errorType.type==='cors';});
+	  var html='';
+	  var icoCls='ok',icoIcon='fa-check',title='全部上传成功',titleColor='var(--accent)',subText=d.name+' — 共 '+okList.length+' 张已上传';
+	  if(failList.length===uploadResults.length){icoCls='fail';icoIcon='fa-times';title='上传失败';titleColor='var(--danger)';subText='所有照片均上传失败';}
+	  else if(failList.length>0){icoCls='partial';icoIcon='fa-exclamation-triangle';title=okList.length+' 张成功，'+failList.length+' 张失败';titleColor='var(--warn)';subText='部分照片上传失败';}
+	  html+='<div class="res-header"><div class="res-ico '+icoCls+'"><i class="fas '+icoIcon+'"></i></div><div><div class="res-ht" style="color:'+titleColor+'">'+title+'</div><div class="res-hd">'+subText+'</div></div></div>';
+	  if(allCors){
+	    html+='<div class="cors-tip"><div class="ct-t"><i class="fas fa-shield-alt"></i> 跨域限制说明</div><div class="ct-b">浏览器安全策略阻止了跨域请求。<br><br><b>解决方案：</b><br>1. 服务器端添加响应头 <code>Access-Control-Allow-Origin: *</code><br>2. 将本页面部署到与服务器同域下<br>3. 点击下方按钮下载文件后手动上传</div></div>';
+	  }
+	  if(okList.length){
+	    html+='<div class="res-section"><div class="res-section-title ok-t"><i class="fas fa-check-circle"></i> 成功 ('+okList.length+')</div>';
+	    okList.forEach(function(r){
+	      html+='<div class="res-item"><div class="ri-top"><span class="ri-icon" style="color:var(--accent)"><i class="fas fa-check-circle"></i></span><span class="ri-fn">'+r.filename+'</span><span class="ri-status ok-s">成功</span></div><div class="ri-url" data-url="'+r.url.replace(/"/g,'&quot;')+'">'+r.url+'</div></div>';
+	    });
+	    html+='</div>';
+	  }
+	  if(failList.length){
+	    html+='<div class="res-section"><div class="res-section-title fail-t"><i class="fas fa-exclamation-circle"></i> 失败 ('+failList.length+')</div>';
+	    failList.forEach(function(r,idx){
+	      var ec=r.errorType||{};
+	      var realIdx=uploadResults.indexOf(r);
+	      html+='<div class="res-item"><div class="ri-top"><span class="ri-icon" style="color:var(--danger)"><i class="fas fa-times-circle"></i></span><span class="ri-fn">'+r.filename+'</span><span class="ri-status fail-s">'+(ec.label||'失败')+'</span></div><div class="ri-error">'+(ec.hint||r.error||'未知错误')+'</div><div class="ri-actions"><button class="ri-act" data-act="dl" data-idx="'+realIdx+'"><i class="fas fa-download"></i> 下载</button><button class="ri-act" data-act="retry" data-idx="'+realIdx+'"><i class="fas fa-redo"></i> 重试</button></div></div>';
+	    });
+	    html+='</div>';
+	  }
+	  html+='<div class="res-btns">';
+	  if(failList.length>0){
+	    html+='<button class="res-btn warn-b" data-act="retryAll"><i class="fas fa-redo"></i> 重试全部失败项 ('+failList.length+')</button>';
+	    html+='<button class="res-btn secondary" data-act="dlAll"><i class="fas fa-file-archive"></i> 下载全部文件(ZIP)</button>';
+	  }
+	  if(failList.length===uploadResults.length){
+	    html+='<button class="res-btn secondary" data-act="dlAll"><i class="fas fa-file-archive"></i> 下载全部文件(ZIP)</button>';
+	  }
+	  html+='<button class="res-btn primary" data-act="continue"><i class="fas fa-camera"></i> 继续拍照</button>';
+	  html+='</div>';
+	  resBody.innerHTML=html;
+	  // 事件委托
+	  resBody.onclick=function(e){
+	    var el=e.target.closest('[data-act]');
+	    if(!el)return;
+	    var act=el.dataset.act;
+	    if(act==='continue')window.__continue();
+	    else if(act==='dl')window.__downloadOne(parseInt(el.dataset.idx));
+	    else if(act==='retry')window.__retryOne(parseInt(el.dataset.idx));
+	    else if(act==='retryAll')window.__retryFailed();
+	    else if(act==='dlAll')window.__downloadAllFailed();
+	  };
+	  // URL复制
+	  resBody.querySelectorAll('.ri-url').forEach(function(el){
+	    el.addEventListener('click',function(){
+	      var u=el.dataset.url||el.textContent;
+	      navigator.clipboard.writeText(u).then(function(){toast('已复制');}).catch(function(){toast('复制失败','warn');});
+	    });
+	  });
+	}
+	window.__downloadOne=function(idx){
+	  var r=uploadResults[idx];if(!r||!r.photo)return;
+	  var a=document.createElement('a');a.href=r.photo.url;a.download=r.filename;
+	  document.body.appendChild(a);a.click();document.body.removeChild(a);
+	  toast('已下载: '+r.filename);
+	};
+	window.__retryOne=function(idx){
+	  var r=uploadResults[idx];if(!r||!r.photo)return;
+	  toast('正在重试...');
+	  var d=getData();
+	  var fd=new FormData();
+	  fd.append('file',r.photo.file,r.filename);
+	  fd.append('projectName',d.name);
+	  if(d.code)fd.append('projectCode',d.code);
+	  if(d.phase)fd.append('phase',d.phase);
+	  if(d.loc)fd.append('location',d.loc);
+	  if(d.who)fd.append('photographer',d.who);
+	  if(d.note)fd.append('remark',d.note);
+	  fd.append('uploadTime',new Date().toISOString());
+	  var xhr=new XMLHttpRequest();
+	  xhr.onload=function(){
+	    if(xhr.status>=200&&xhr.status<300){
+	      var url='';try{var j=JSON.parse(xhr.responseText);url=j.data||j.url||j.fileUrl||j.filePath||j.src||j.path||j.result||j.message||xhr.responseText;if(typeof url==='object')url=JSON.stringify(url);}catch(e){url=xhr.responseText;}
+	      r.ok=true;r.url=url;delete r.error;delete r.errorType;
+	      toast('重试成功');renderResult(d);
+	    }else{
+	      var ec=classifyError(String(xhr.status));r.ok=false;r.error=String(xhr.status);r.errorType=ec;
+	      toast('重试失败: '+ec.label,'error');renderResult(d);
+	    }
+	  };
+	  xhr.onerror=function(){var ec=classifyError('网络错误');r.ok=false;r.error='网络错误';r.errorType=ec;toast('重试失败: 跨域错误','error');renderResult(d);};
+	  xhr.ontimeout=function(){var ec=classifyError('超时');r.ok=false;r.error='超时';r.errorType=ec;toast('重试失败: 超时','error');renderResult(d);};
+	  xhr.open('POST',UPLOAD_URL,true);xhr.timeout=60000;xhr.send(fd);
+	};
+	window.__retryFailed=function(){
+	  var fails=uploadResults.filter(function(r){return!r.ok;});
+	  if(!fails.length)return;
+	  showPage('pgUp');
+	  upRing.style.strokeDashoffset=CIRC;upPct.textContent='0%';upSub.textContent='重试中';
+	  upLabel.textContent='正在重试 '+fails.length+' 张...';upDetail.textContent='';upList.innerHTML='';
+	  var d=getData(),done=0,total=fails.length;
+	  (function next(i){
+	    if(i>=total){upSub.textContent='完成';var okC=fails.filter(function(r){return r.ok;}).length;totalUploaded+=okC;localStorage.setItem(CK,totalUploaded);statText.textContent='已上传 '+totalUploaded+' 张';setTimeout(function(){renderResult(d);},500);return;}
+	    var r=fails[i];
+	    var row=document.createElement('div');row.className='up-row';
+	    row.innerHTML='<span class="ur-i"><i class="fas fa-spinner fa-spin" style="color:var(--warn)"></i></span><span class="ur-n">'+r.filename+'</span><span class="ur-s">重试中</span>';
+	    upList.appendChild(row);upList.scrollTop=upList.scrollHeight;
+	    var fd=new FormData();
+	    fd.append('file',r.photo.file,r.filename);
+	    fd.append('projectName',d.name);
+	    if(d.code)fd.append('projectCode',d.code);
+	    if(d.phase)fd.append('phase',d.phase);
+	    if(d.loc)fd.append('location',d.loc);
+	    if(d.who)fd.append('photographer',d.who);
+	    if(d.note)fd.append('remark',d.note);
+	    fd.append('uploadTime',new Date().toISOString());
+	    var xhr=new XMLHttpRequest();
+	    xhr.upload.onprogress=function(e){if(e.lengthComputable)row.querySelector('.ur-s').textContent=Math.round(e.loaded/e.total*100)+'%';};
+	    xhr.onload=function(){
+	      if(xhr.status>=200&&xhr.status<300){var url='';try{var j=JSON.parse(xhr.responseText);url=j.data||j.url||j.fileUrl||j.filePath||j.src||j.path||j.result||j.message||xhr.responseText;if(typeof url==='object')url=JSON.stringify(url);}catch(e){url=xhr.responseText;}r.ok=true;r.url=url;delete r.error;delete r.errorType;row.querySelector('.ur-i').innerHTML='<i class="fas fa-check-circle" style="color:var(--accent)"></i>';row.querySelector('.ur-s').textContent='成功';}
+	      else{var ec=classifyError(String(xhr.status));r.ok=false;r.error=String(xhr.status);r.errorType=ec;row.querySelector('.ur-i').innerHTML='<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';row.querySelector('.ur-s').textContent=ec.label;}
+	      done++;var pct=Math.round(done/total*100);upRing.style.strokeDashoffset=CIRC-(pct/100)*CIRC;upPct.textContent=pct+'%';upLabel.textContent=done+' / '+total+' 张已完成';next(i+1);
+	    };
+	    xhr.onerror=function(){var ec=classifyError('网络错误');r.ok=false;r.error='网络错误';r.errorType=ec;row.querySelector('.ur-i').innerHTML='<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';row.querySelector('.ur-s').textContent=ec.label;done++;var pct=Math.round(done/total*100);upRing.style.strokeDashoffset=CIRC-(pct/100)*CIRC;upPct.textContent=pct+'%';upLabel.textContent=done+' / '+total+' 张已完成';next(i+1);};
+	    xhr.ontimeout=function(){var ec=classifyError('超时');r.ok=false;r.error='超时';r.errorType=ec;row.querySelector('.ur-i').innerHTML='<i class="fas fa-exclamation-circle" style="color:var(--danger)"></i>';row.querySelector('.ur-s').textContent=ec.label;done++;var pct=Math.round(done/total*100);upRing.style.strokeDashoffset=CIRC-(pct/100)*CIRC;upPct.textContent=pct+'%';upLabel.textContent=done+' / '+total+' 张已完成';next(i+1);};
+	    xhr.open('POST',UPLOAD_URL,true);xhr.timeout=60000;xhr.send(fd);
+	  })(0);
+	};
+	window.__downloadAllFailed=function(){
+	  var items=uploadResults.filter(function(r){return r.photo;});
+	  if(!items.length){toast('没有可下载的文件','warn');return;}
+	  toast('正在打包ZIP...');
+	  if(typeof JSZip==='undefined'){toast('JSZip未加载，请检查网络','error');return;}
+	  var zip=new JSZip();
+	  items.forEach(function(r){zip.file(r.filename,r.photo.file);});
+	  zip.generateAsync({type:'blob'}).then(function(blob){
+	    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+	    a.download=(sanitize(getData().name)||'photos')+'.zip';
+	    document.body.appendChild(a);a.click();document.body.removeChild(a);
+	    URL.revokeObjectURL(a.href);toast('ZIP已下载，共'+items.length+'个文件');
+	  }).catch(function(err){toast('打包失败: '+err.message,'error');});
+	};
+	window.__continue=function(){
+	  photos.forEach(function(p){URL.revokeObjectURL(p.url);});
+	  photos=[];uploadResults=[];showPage('pgPhoto');renderBadge();updatePhotoUI();renderThumbs();
+	};
+	function showLb(src){lbImg.src=src;lb.classList.add('show');}
+	lbClose.addEventListener('click',function(){lb.classList.remove('show');});
+	lb.addEventListener('click',function(e){if(e.target===lb)lb.classList.remove('show');});
+	// iOS橡皮筋效果优化
+	document.addEventListener('touchmove',function(e){}, {passive:true});
+	})();
+	</script>
+	</body>
+	</html>
